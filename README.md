@@ -60,6 +60,29 @@ All wallet endpoints need a Bearer token and use the same response shape.
 - The Flutter app has its own coin categories and notes built from the
   summary values.
 
+## Upload endpoints
+
+Files go to Cloudinary. Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and
+`CLOUDINARY_API_SECRET` in `.env` (see `.env.example`). Uploads return `503`
+until these values are set.
+
+| Method | Path | Auth | Body | Data in response |
+| --- | --- | --- | --- | --- |
+| POST | `/uploads` | Bearer | `multipart/form-data`: `file` (required), `folder` (optional) | `url`, `secure_url`, `public_id`, `resource_type`, `format`, `bytes`, `width`, `height`, `original_filename` |
+
+- `file` can be an image, audio, video or PDF, up to 25 MB.
+- `folder` is one of `avatars`, `posts`, `stories`, `messages`, `kyc` or
+  `uploads` (the default). The file is stored under `vocalhive/<folder>`.
+- `url` is the HTTPS Cloudinary link. Save it with your post or story.
+- Example:
+
+```bash
+curl -X POST http://127.0.0.1:3000/api/v1/uploads \
+  -H "Authorization: Bearer <token>" \
+  -F "file=@photo.jpg" \
+  -F "folder=posts"
+```
+
 ## Structure
 
 ```
@@ -69,8 +92,12 @@ src/
     index.ts                  Router index (mounts /auth)
     userRoutes.ts             Auth routes
     walletRoutes.ts           Wallet routes (all need a Bearer token)
+    uploadRoutes.ts           File upload route (needs a Bearer token)
   controller/userController.ts   Parse input, call the service, send response
   controller/walletController.ts  Wallet endpoints
+  controller/uploadController.ts  Cloudinary upload
+  config/cloudinary.ts        Cloudinary client from env values
+  middleware/uploadMiddleware.ts  Multer parsing, type and size checks
   service/
     authService.ts            Register, login, social login, profile
     userService.ts            SQL queries on users and user_profiles
