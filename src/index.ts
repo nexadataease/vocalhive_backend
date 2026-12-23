@@ -5,6 +5,7 @@ import rateLimit from "express-rate-limit";
 import Logger from "./middleware/log.js";
 import morgan from "morgan";
 import indexRouter from "./routes/index.js";
+import { startKeepAliveJob } from "./jobs/keepAlive.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
@@ -41,6 +42,11 @@ app.get("/", (req: Request, res: Response) => {
   res.send("VocalHive  API is running");
 });
 
+// above the "Route not found" handler
+app.get("/health", (req: Request, res: Response) => {
+  res.status(200).json({ status: "ok", uptime: Math.round(process.uptime()) });
+});
+
 app.use((req: Request, res: Response) => {
   res.status(404).json({
     status: 404,
@@ -51,4 +57,5 @@ app.use((req: Request, res: Response) => {
 
 app.listen(port, () => {
   console.log(`server running at http://localhost:${port}`);
+  startKeepAliveJob();
 });
